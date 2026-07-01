@@ -1,0 +1,74 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Plan {
+  standard
+  premium
+}
+
+enum Status {
+  pending
+  completed
+}
+
+model customers {
+  id   String @id @default(uuid())
+  name String
+
+  orders orders[]
+}
+
+model restaurants {
+  id   String @id @default(uuid())
+  name String
+  plan Plan   @default(standard)
+
+  orders     orders[]
+  menu_items menu_items[]
+}
+
+model menu_items {
+  id            String  @id @default(uuid())
+  restaurant_id String
+  description   String
+  price         Decimal @db.Decimal(10, 2)
+
+  restaurant  restaurants   @relation(fields: [restaurant_id], references: [id])
+  order_items order_items[]
+}
+
+model orders {
+  id            String        @id @default(uuid())
+  customer_id   String
+  restaurant_id String
+  status        Status
+  order_items   order_items[]
+
+  customer   customers   @relation(fields: [customer_id], references: [id])
+  restaurant restaurants @relation(fields: [restaurant_id], references: [id])
+}
+
+model order_items {
+  id           String  @id @default(uuid())
+  order_id     String
+  menu_item_id String
+  quantity     Int
+  unit_price   Decimal @db.Decimal(10, 2)
+
+  order     orders     @relation(fields: [order_id], references: [id])
+  menu_item menu_items @relation(fields: [menu_item_id], references: [id])
+
+  @@unique([order_id, menu_item_id])
+  @@index([menu_item_id, order_id])
+}
